@@ -28,6 +28,8 @@ func loadBankData(path string) ([]Bank, error){
 
 	for scanner.Scan(){
 		line:= scanner.Text()
+		strings.TrimSpace(line)
+
 		if len(line) == 0 {
 			continue
 		}
@@ -35,19 +37,21 @@ func loadBankData(path string) ([]Bank, error){
 		if len(tokens) != 3{
 			return nil, fmt.Errorf("invalid line format: %s", line)
 		}
-		bin_from, err := strconv.Atoi(tokens[1])
+		bankName := tokens[0]
+		binFrom, err := strconv.Atoi(tokens[1])
+
 		if err != nil{
 			return nil, fmt.Errorf("Invalid bin from value: %q: %w", tokens[1], err)
 		}
-		bin_to, err := strconv.Atoi(tokens[2])
+		binTo, err := strconv.Atoi(tokens[2])
 		if err != nil{
 			return nil, fmt.Errorf("Invalid bin to value: %q: %w", tokens[2], err)
 		}
 
 		banks = append(banks, Bank{
-			Name: tokens[0],
-			BinFrom: bin_from,
-			BinTo: bin_to,
+			Name: bankName,
+			BinFrom: binFrom,
+			BinTo: binTo,
 		})
 	}
 
@@ -92,7 +96,7 @@ func convertCardNumberToSliceIntegers(cardNumber string) ([]int, error){
 	return digits, nil
 }
 
-func validateLun(cardNumber string) bool{
+func validateLuhn(cardNumber string) bool{
 	digits, err := convertCardNumberToSliceIntegers(cardNumber)
 	if err != nil{
 		return false
@@ -113,7 +117,6 @@ func validateLun(cardNumber string) bool{
 
 		sum += digits[i]
 	}
-	// fmt.Println("luh sum: ", sum)
 	return sum % 10 == 0
 }
 
@@ -122,7 +125,7 @@ func getUserInput() string{
 	fmt.Println("Введите номер карты: ")
 	text, err := reader.ReadString('\n')
 	if err != nil{
-		log.Fatal()
+		log.Fatal(err)
 	}
 	return strings.TrimSpace(text)
 }
@@ -130,6 +133,12 @@ func getUserInput() string{
 func validateInput(cardNumber string) bool{
 	if len(cardNumber) < 13 || len(cardNumber) > 19{
 		return false
+	}
+
+	for _, r := range cardNumber{
+		if r < '0' || r > '9'{
+			return  false
+		}
 	}
 	return true
 }
@@ -154,19 +163,19 @@ func main(){
 			continue
 		}
 
-		if !validateLun(cardNumber){
+		if !validateLuhn(cardNumber){
 			fmt.Println("Неверный номер карты. Попробуйте еще раз.")
 			continue
 		}
 
+
 		bin, err := extractBIN(cardNumber)
 		if err != nil{
 			fmt.Println("Ошибка при извлечении BIN", err)
+			continue
 		}
 		bank := identifyBank(bin, banks)
 
-		fmt.Println("Банк:", bank)
+		fmt.Println("Номер карты валиден! Банк:", bank)
 	}
-
-	// fmt.Println(validateLuhn("4532015112830366"))
 }
